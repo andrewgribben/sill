@@ -400,10 +400,10 @@ check(C.macAccessHint(.notAsked)!.hasPrefix("Click Allow in System Settings: mac
       && C.macAccessHint(.asks) == C.macAccessHint(.denied) && C.macAccessHint(.asks)!.contains("Paste from Other Apps"),
       "the way to allow it: asked once first while macOS has not asked about Sill (it is not listed until then)")
 check(C.macAccessButton == "Allow in System Settings…", "the button")
-check(C.macFootnote == "Text you copy here can be pasted on a connected iPhone or iPad, and text sent from one with Paste becomes this Mac’s.",
+check(C.macFootnote == "Text you copy here can be pasted on a connected device, and text sent from one with Paste becomes this Mac’s.",
       "Settings › General's footnote: the Mac's copies go, a device's text comes with Paste, nothing excepted (images have their own words)")
 check(C.macImagesTitle == "Include images", "the Mac's switch for images, under Share clipboard with devices")
-check(C.macImagesFootnote == "Images copied here go to iPhones and iPads that take them, up to 8 MB each, or 2 MB away from home (a bigger one is made smaller), and an image a device sends with Paste becomes this Mac’s.",
+check(C.macImagesFootnote == "Images copied here go to devices that take them, up to 8 MB each, or 2 MB away from home (a bigger one is made smaller), and an image a device sends with Paste becomes this Mac’s.",
       "its words")
 check(C.macAccessHint(.notAsked)!.hasSuffix(" What a device sends with Paste still arrives.") && C.macAccessHint(.asks)!.hasSuffix(" What a device sends with Paste still arrives."),
       "what still arrives: a device's text or image (#300's D11: it said text)")

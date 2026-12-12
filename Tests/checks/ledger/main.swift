@@ -615,7 +615,7 @@ final class Host {
         netQ.append(.send(conn: conn, enc(state(for: conn, answering: change.token))))
     }
 
-    /// The Mac's user pairs device `name` (Pair iPhone or iPad…, or its own Pair This iPad…): its
+    /// The Mac's user pairs device `name` (Pair a Device…, or its own Pair This iPad…): its
     /// sessions are paired from then on, and their states say so.
     func pair(_ name: Int) {
         trusted.insert(name)
