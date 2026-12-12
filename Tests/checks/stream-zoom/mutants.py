@@ -10,6 +10,12 @@ os.makedirs(OUT, exist_ok=True)
 SRC = os.path.join(ROOT, "iOSClient/StreamZoom.swift")
 orig = open(SRC).read()
 MUTANTS = [
+    # Pinch to Full Screen (2026-12-12).
+    ("FS1 a pinch either way is full screen's step", "(spacing > landed) == screenOn else { return false }", "true else { return false }"),
+    ("FS2 a turn alone is full screen's step", "guard abs(spacing - landed) >= Self.turnTravel(from: pairFrom, to: now), ", "guard "),
+    ("FS3 the step goes on to zoom too", "                if takeScreen([a, b]) { return false }\n", "                _ = takeScreen([a, b])\n"),
+    ("FS4 the step never said", "            owner = .screen\n            screenPinched = true\n", "            owner = .screen\n"),
+    ("FS5 the pan's start never takes the step", "                    if takeScreen([a, b]) { return }\n", ""),
     # The zoom.
     ("Z1 at most 4× instead of 5×", "static let maxScale: CGFloat = 5", "static let maxScale: CGFloat = 4"),
     ("Z2 a slight pinch out snaps back to the whole picture (under 1.6×)", "if nextScale <= Self.minScale + 0.001 {", "if nextScale <= 1.6 {"),
@@ -61,7 +67,7 @@ MUTANTS = [
     # The stroke.
     ("S1 two fingers on a zoomed picture not the picture's at once", "            if owner == .undecided, self.target == .picture, zoom.isZoomed { owner = .picture }\n", ""),
     ("S2 the pan's start always the Mac's (a pinch whose midpoint moved scrolls)",
-     "                if pinched > travel {\n                    owner = target == .picture ? .picture : .macPinch\n                    if owner == .macPinch { macStep(to: [a, b]) }\n                    return\n                }\n", ""),
+     "                if pinched > travel {\n                    if takeScreen([a, b]) { return }\n                    owner = target == .picture ? .picture : .macPinch\n                    if owner == .macPinch { macStep(to: [a, b]) }\n                    return\n                }\n", ""),
     ("S3 a pinch judged by its spacing alone (a drifting scroll zooms)", "guard pinched >= Self.pinchTravel, pinched > travel else { return false }",
      "guard pinched >= Self.pinchTravel else { return false }"),
     ("S4 every two-finger move a pinch (no travel to make one)", "static let pinchTravel: CGFloat = 12", "static let pinchTravel: CGFloat = 0"),

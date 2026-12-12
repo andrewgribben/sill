@@ -67,6 +67,11 @@ MUTANTS = [
      "_ = source"),
     ("P29 an end leaves its gesture open", "mutating func ended(_ kind: Kind) { open[kind] = nil }", "mutating func ended(_ kind: Kind) { }"),
     ("P30 forgetting forgets nothing", "mutating func forget() { open = [:] }", "mutating func forget() { }"),
+    # Pinch to Full Screen (2026-12-12).
+    ("P33 Pinch to Full Screen on by default", "static let fillDefault = false", "static let fillDefault = true"),
+    ("P34 a zoomed picture fills or shows instead of zooming", "guard fill, !zoomed else { return nil }", "guard fill else { return nil }"),
+    ("P35 the steps the wrong way round", "return hidden ? .show : .fill", "return hidden ? .fill : .show"),
+    ("P36 the switch ignored", "guard fill, !zoomed else { return nil }", "guard !zoomed else { return nil }"),
 ]
 caught = 0
 for name, old, new in MUTANTS:

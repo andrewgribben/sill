@@ -156,5 +156,16 @@ do {
     check("forgotten (another session): nothing open", !m.isOpen && m.at(.magnify, .stroke) == nil)
 }
 
+// MARK: - Pinch to Full Screen (screenStep)
+
+check("Pinch to Full Screen off by default, its key", !R.fillDefault && R.fillKey == "Sill.pinchFills")
+check("controls showing, nothing zoomed: pinch open fills", R.screenStep(fill: true, hidden: false, zoomed: false) == .fill)
+check("controls hidden, nothing zoomed: pinch closed shows them", R.screenStep(fill: true, hidden: true, zoomed: false) == .show)
+check("zoomed: no step, the pinch zooms (out first)", R.screenStep(fill: true, hidden: true, zoomed: true) == nil
+      && R.screenStep(fill: true, hidden: false, zoomed: true) == nil)
+check("switch off: never a step", bools.allSatisfy { h in bools.allSatisfy { z in R.screenStep(fill: false, hidden: h, zoomed: z) == nil } })
+check("Pinch to Full Screen's words", R.fillTitle == "Pinch to Full Screen" && R.fillFootnote(device: "iPhone") ==
+      "Pinch open to hide the controls and fit the window to this iPhone, then pinch again to zoom. Pinch closed to zoom back out, then to bring the controls back.")
+
 print(fails == 0 ? "ALL PASS (\(passes) checks)" : "\(fails) FAILED of \(passes + fails)")
 exit(Int32(min(fails, 100)))

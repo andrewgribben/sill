@@ -146,6 +146,14 @@ final class InputOverlayView: UIView, UITextInput, UIGestureRecognizerDelegate {
     /// list's `pinch`): Pinch's Zoom on ‹Mac› sends them only to a Mac that does (PinchRouting); on any other
     /// the picture zooms as before. Asked as each stroke begins and as a trackpad's pinch begins.
     var macTakesPinch: () -> Bool = { false }
+    /// Pinch to Full Screen (PinchRouting.screenStep): nil while it is off, otherwise whether Sill's controls are
+    /// hidden now. Read as each stroke's first finger lands; `onScreenStep` takes the step a pinch makes.
+    var fullScreen: Bool? = nil
+    var onScreenStep: (PinchRouting.ScreenStep) -> Void = { _ in }
+    /// How far the Mac's pinch from fingers has opened, net, since a pinch last filled the screen: over 1, the app
+    /// is taken to be zoomed in, so a pinch closed goes to it before it brings the controls back.
+    /// shortcut: an estimate, as the app may stop zooming before the fingers do; a reply from the Mac would be exact.
+    private var macZoom: Double = 1
     /// A trackpad connected to an iPad pinching and turning over the picture (iPadOS's transform events, at its
     /// pointer): the Mac's pinch and turn under Zoom on ‹Mac› (`handlePointerPinch`, `handlePointerRotation`).
     /// They take no touch at all (`gestureRecognizer(_:shouldReceive:)`), so a click of that trackpad and the
@@ -460,7 +468,10 @@ final class InputOverlayView: UIView, UITextInput, UIGestureRecognizerDelegate {
         var changed = false
         switch touch {
         case .down(let id, let point):
-            zoomStroke.down(id, at: point, zoom: z, target: fingerTarget())
+            let target = fingerTarget()
+            let zoomed = target == .picture ? z.isZoomed : (fullScreen == true && macZoom > 1.001)
+            let step = fullScreen.flatMap { PinchRouting.screenStep(fill: true, hidden: $0, zoomed: zoomed) }
+            zoomStroke.down(id, at: point, zoom: z, target: target, screenOn: step.map { $0 == .fill })
         case .moved(let moves):
             if videoRect.isEmpty {
                 var scratch = z
@@ -487,9 +498,15 @@ final class InputOverlayView: UIView, UITextInput, UIGestureRecognizerDelegate {
     /// the point where the fingers landed, as a frame fraction fixed as the first gesture opens. Before there is
     /// a picture nothing goes, and an end goes only for a gesture whose began did.
     private func sendMacSteps() {
+        if zoomStroke.screenPinched, let hidden = fullScreen {
+            if !hidden { macZoom = 1 }
+            onScreenStep(hidden ? .show : .fill)
+        }
         for step in zoomStroke.macSteps {
             switch step {
-            case .magnify(let phase, let amount): sendMac(.magnify, phase, amount, from: .stroke)
+            case .magnify(let phase, let amount):
+                if phase == .changed { macZoom = max(1, macZoom * (1 + amount)) }
+                sendMac(.magnify, phase, amount, from: .stroke)
             case .rotate(let phase, let degrees): sendMac(.rotate, phase, degrees, from: .stroke)
             }
         }
@@ -2547,6 +2564,9 @@ struct InputOverlay: UIViewRepresentable {
     /// Whether the session's Mac takes a two-finger pinch and turn (`StreamClient.hostPinch`); see
     /// `InputOverlayView.macTakesPinch`. Before `readZoom`, so the stream screens' calls end as they did.
     var macTakesPinch: () -> Bool = { false }
+    /// `InputOverlayView.fullScreen` and `onScreenStep`: Pinch to Full Screen.
+    var fullScreen: Bool? = nil
+    var onScreenStep: (PinchRouting.ScreenStep) -> Void = { _ in }
     /// Whether the session's Mac has the ISO keyboards' two extra keys (ISOKeys.macHasThem of
     /// `StreamClient.hostKeyRepeat`); see `InputOverlayView.macHasISOKeys`.
     var macHasISOKeys: () -> Bool = { false }
@@ -2576,6 +2596,8 @@ struct InputOverlay: UIViewRepresentable {
         uiView.readZoom = readZoom
         uiView.writeZoom = writeZoom
         uiView.macTakesPinch = macTakesPinch
+        uiView.fullScreen = fullScreen
+        uiView.onScreenStep = onScreenStep
         // Called straight from a UIKit text-input callback, never from inside a SwiftUI update,
         // so writing the binding here needs no hop.
         uiView.onModifiersConsumed = onModifiersConsumed

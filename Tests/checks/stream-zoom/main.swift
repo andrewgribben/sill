@@ -1081,5 +1081,57 @@ do {
     check("20,000 random follows: following again moves nothing (no drift)", stable)
 }
 
+// MARK: - Pinch to Full Screen: a pinch the way `screenOn` asks is full screen's step, once, and nothing else
+
+do {
+    /// Two fingers 200 pt apart about (500, 300), then each step `by` pt further apart (negative: closer); the
+    /// steps that said `screenPinched`, and the stroke and zoom after.
+    func run(screenOn: Bool?, target: S.Target = .picture, by: CGFloat, steps: Int = 8, pan: Bool = false) -> (said: Int, stroke: S, zoom: Z, mac: Int) {
+        var st = S(), z = Z(), said = 0, mac = 0
+        st.down(0, at: CGPoint(x: 400, y: 300), zoom: z, target: target, screenOn: screenOn)
+        st.down(1, at: CGPoint(x: 600, y: 300), zoom: z, target: target, screenOn: screenOn)
+        for k in 1...steps {
+            let d = CGFloat(k) * by / 2
+            st.moved([0: CGPoint(x: 400 - d, y: 300), 1: CGPoint(x: 600 + d, y: 300)], zoom: &z, in: CGSize(width: 1000, height: 650))
+            if st.screenPinched { said += 1 }
+            mac += st.macSteps.count
+            if pan, k == 1 { st.panBegan(); if st.screenPinched { said += 1 } }
+        }
+        return (said, st, z, mac)
+    }
+    let open = run(screenOn: true, by: 4)
+    check("full screen, pinch open: the step said once, the stroke full screen's, the picture whole",
+          open.said == 1 && open.stroke.owner == .screen && open.zoom == Z() && !open.stroke.scrollsMac)
+    let closeShown = run(screenOn: true, by: -4)
+    check("full screen on opening, a pinch closed: no step; the picture's as before (at 1×, nothing to zoom out)",
+          closeShown.said == 0 && closeShown.stroke.owner == .picture && !closeShown.zoom.isZoomed)
+    let closeHidden = run(screenOn: false, by: -4)
+    check("controls hidden, pinch closed: the step said once", closeHidden.said == 1 && closeHidden.stroke.owner == .screen)
+    let openHidden = run(screenOn: false, by: 4)
+    check("controls hidden, pinch open: no step; the picture zooms (the second stage)",
+          openHidden.said == 0 && openHidden.stroke.owner == .picture && openHidden.zoom.isZoomed)
+    let macOpen = run(screenOn: true, target: .mac(turns: false), by: 4)
+    check("Zoom on Mac, pinch open: the step, and nothing sent to the Mac", macOpen.said == 1 && macOpen.mac == 0 && macOpen.stroke.owner == .screen)
+    let macHidden = run(screenOn: false, target: .mac(turns: false), by: 4)
+    check("Zoom on Mac, hidden, pinch open: the Mac's pinch (the app zooms)", macHidden.said == 0 && macHidden.stroke.owner == .macPinch && macHidden.mac > 0)
+    let off = run(screenOn: nil, by: 4)
+    check("Pinch to Full Screen off: as before, the picture zooms", off.said == 0 && off.stroke.owner == .picture && off.zoom.isZoomed)
+    let early = run(screenOn: true, by: 4, steps: 2, pan: true)
+    check("pinch open decided as the pan begins: the step said once", early.said == 1 && early.stroke.owner == .screen)
+    var st = open.stroke, z = Z()
+    st.up(0, zoom: &z); st.up(1, zoom: &z)
+    check("the last lift ends it: nothing owns the next stroke", st.owner == .none && !st.screenPinched)
+    // Fingers that only turn are no pinch open or closed.
+    var t = S(), tz = Z(), turnSaid = false
+    t.down(0, at: CGPoint(x: 400, y: 300), zoom: tz, target: .mac(turns: true), screenOn: true)
+    t.down(1, at: CGPoint(x: 600, y: 300), zoom: tz, target: .mac(turns: true), screenOn: true)
+    for deg in stride(from: 2.0, through: 20.0, by: 2.0) {
+        let a = CGFloat(deg) * .pi / 180
+        t.moved([0: CGPoint(x: 500 - cos(a) * 100, y: 300 - sin(a) * 100), 1: CGPoint(x: 500 + cos(a) * 100, y: 300 + sin(a) * 100)], zoom: &tz, in: CGSize(width: 1000, height: 650))
+        if t.screenPinched { turnSaid = true }
+    }
+    check("Rotate on Mac, a turn alone: no step, the Mac's turn", !turnSaid && t.owner == .macPinch)
+}
+
 print("\(passes) passed, \(fails) failed")
 exit(fails == 0 ? 0 : 1)
