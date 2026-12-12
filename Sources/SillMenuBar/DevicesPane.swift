@@ -53,7 +53,7 @@ struct LiveDevicesPane: View {
 /// screen (docs/off-console-plan.md); Darken this Mac's screen (docs/privacy-mode-plan.md, part 2);
 /// Lock this Mac when the last device leaves (part 1); and the devices paired with this Mac at home and
 /// from afar (one trust list), each with how it paired and how it last connected, Remove, rename and
-/// Pair iPhone or iPad…. Values in, actions out, so the previews can draw every state. Errors show
+/// Pair a Device…. Values in, actions out, so the previews can draw every state. Errors show
 /// inline, never in alerts.
 struct DevicesPane: View {
     struct Actions {
@@ -135,7 +135,7 @@ struct DevicesPane: View {
                 }
             } footer: {
                 if requirePairing {
-                    Footnote("Each iPhone or iPad pairs once: over the USB cable by itself, or on Wi\u{2011}Fi with a code this Mac shows when the device asks. Everything devices send and receive is encrypted.")
+                    Footnote("Each device pairs once: an iPhone or iPad over the USB cable by itself, any device on Wi\u{2011}Fi with a code this Mac shows when the device asks. Everything devices send and receive is encrypted.")
                 } else {
                     Label("Any device on your network (or nearby, with Direct Wireless Connection on) and any app on this Mac can see and control it without pairing. Connections are still encrypted.",
                           systemImage: "exclamationmark.triangle.fill")
@@ -251,7 +251,7 @@ struct DevicesPane: View {
                                 },
                                 rename: { actions.rename(device.id, $0) })
             }
-            Button("Pair iPhone or iPad…") { actions.pair() }
+            Button("Pair a Device…") { actions.pair() }
                 .disabled(unavailable != nil)
         } header: {
             Text("Paired Devices")

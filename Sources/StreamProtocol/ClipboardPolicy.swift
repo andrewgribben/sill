@@ -659,12 +659,12 @@ public enum ClipboardPolicy {
         /// Its footnote ("theirs here" read as if a device's copies came by themselves, so it names Paste;
         /// a password manager's copies go like any other since 2026-10-29, so it no longer excepts them).
         /// Images have their own switch and words under it (`macImagesTitle`).
-        public static let macFootnote = "Text you copy here can be pasted on a connected iPhone or iPad, and text sent from one with Paste becomes this Mac’s."
+        public static let macFootnote = "Text you copy here can be pasted on a connected device, and text sent from one with Paste becomes this Mac’s."
         /// The Mac owner's say on images, under Share clipboard with devices: on unless turned off, so a
         /// device's Include Images is the one opt-in; off, the lists say `clipboard` 1 and no image goes
         /// either way (`hostGeneration`).
         public static let macImagesTitle = "Include images"
-        public static let macImagesFootnote = "Images copied here go to iPhones and iPads that take them, up to 8 MB each, or 2 MB away from home (a bigger one is made smaller), and an image a device sends with Paste becomes this Mac’s."
+        public static let macImagesFootnote = "Images copied here go to devices that take them, up to 8 MB each, or 2 MB away from home (a bigger one is made smaller), and an image a device sends with Paste becomes this Mac’s."
         /// Under it while macOS does not allow every read (MacAccess): why what is copied here stays.
         public static func macAccessWarning(_ access: MacAccess) -> String? {
             switch access {

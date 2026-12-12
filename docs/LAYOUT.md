@@ -1103,6 +1103,12 @@ Below, "this file" means CLAUDE.md, and "Build and run below" means docs/BUILD-A
   `--status`, `--etag`, `--draft`, `--prerelease`, `--html-url`, `--body`,
   `--big`, `--slow`, `--reset`, `--redirect`, `--set-cookie`,
   `--all-headers`; `GET /__control?key=value` changes them while it runs).
+- `clients/` — Sill's clients that are not Swift, a Gradle build in Kotlin (docs/clients-plan.md,
+  docs/windows-host-plan.md, docs/ui-parity.md): `core` (the wire, pairing, TLS, discovery and the
+  session; its tests against `clients/wire-vectors`, which the real Sources/StreamProtocol writes),
+  `android` (Sill for Android), `windows-host` (a Windows PC as a Sill host, Java 22) and `design`
+  (the iOS app's numbers and words for the Kotlin screens, read from iOSClient). Built and checked by
+  `.github/workflows/clients.yml`, never by ci.yml.
 - `site/` — the website, for GitHub Pages at the domain in `site/CNAME`:
   `index.html`, `download.html` (links the newest GitHub Release's `Sill.dmg`
   and `Sill.dmg.sha256`; never edited per release), `privacy.html` (the policy
