@@ -1,5 +1,0 @@
-# Pinch to Full Screen (docs/steps/2026-12-12-pinch-to-fill.md): the Settings panel at the Pinch rows with the switch
-# on, and the stream full screen as a pinch open leaves it, on an iPad sideways and the Duo's inner display.
-#   Scripts/harness-photos.sh Scripts/harness-photos/pinch-fill.cases --device ipad
-ipad-pinch-fill-settings  -SillLayout 1376x1032 -SillSafeArea 24,0,20,0 -SillSettings 1 -SillSettingsScroll pinch -Sill.pinchFills 1
-ipad-pinch-fill-stream    -SillLayout 1376x1032 -SillSafeArea 24,0,20,0 -Sill.pinchFills 1 -SillFullScreen 1
