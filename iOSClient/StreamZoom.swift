@@ -242,6 +242,9 @@ extension StreamZoom {
             case macPinch
             /// Three fingers: a gesture for the Mac (TrackpadGestures). The picture as the stroke found it.
             case gesture
+            /// A pinch that was full screen's step (Pinch to Full Screen, `screenOn`): it did that once
+            /// (`screenPinched`), and nothing more until the last finger lifts.
+            case screen
         }
 
         /// What a stroke's pinch is for, taken as its first finger lands (PinchRouting): the picture's zoom
@@ -281,6 +284,11 @@ extension StreamZoom {
         /// Where the Mac's pinch and turn are, in the pane's points: the pair's midpoint where it landed, as
         /// the stroke's first gesture for the Mac opened. Kept for the stroke, as a trackpad keeps its pointer.
         private(set) var macAt: CGPoint? = nil
+        /// Which way a pinch of this stroke is full screen's step instead of a zoom, from its first finger
+        /// (PinchRouting.screenStep): true opening, false closing, nil neither.
+        private var screenOn: Bool? = nil
+        /// The last call made the stroke full screen's step. Each call starts it afresh, as `macSteps`.
+        private(set) var screenPinched = false
         /// The Mac's pinch, while open: the pair's spacing at its last step. Its turn, while open: the pair's
         /// angle at its last step (radians, the pane's).
         private var magnifyLast: CGFloat? = nil
@@ -305,12 +313,14 @@ extension StreamZoom {
         /// A finger lands at `point`. Two fingers down make the pair; on a zoomed picture they are the
         /// picture's at once, and so are two down again after one of a picture's pair lifted.
         /// `target`: what a pinch of the stroke is for, read at its first finger (PinchRouting).
-        mutating func down(_ id: Int, at point: CGPoint, zoom: StreamZoom, target: Target = .picture) {
+        mutating func down(_ id: Int, at point: CGPoint, zoom: StreamZoom, target: Target = .picture, screenOn: Bool? = nil) {
             macSteps = []
+            screenPinched = false
             if owner == .none {
                 owner = .undecided
                 before = zoom
                 self.target = target
+                self.screenOn = screenOn
             }
             at[id] = point
             guard owner == .undecided || owner == .picture || owner == .macPinch, pair.count < 2, at.count == 2 else { return }
@@ -324,6 +334,7 @@ extension StreamZoom {
         @discardableResult
         mutating func moved(_ moves: [Int: CGPoint], zoom: inout StreamZoom, in size: CGSize) -> Bool {
             macSteps = []
+            screenPinched = false
             var seen = false
             for (id, point) in moves where at[id] != nil {
                 at[id] = point
@@ -335,6 +346,7 @@ extension StreamZoom {
                 let (spacing, travel) = Self.change(from: pairFrom, to: [a, b])
                 let pinched = max(spacing, target.turns ? Self.turnTravel(from: pairFrom, to: [a, b]) : 0)
                 guard pinched >= Self.pinchTravel, pinched > travel else { return false }
+                if takeScreen([a, b]) { return false }
                 owner = target == .picture ? .picture : .macPinch   // a pinch: caught up from where the pair landed (pairLast == pairFrom)
             }
             if owner == .macPinch {
@@ -358,11 +370,13 @@ extension StreamZoom {
         /// too). A tie is the Mac's, as before the zoom.
         mutating func panBegan() {
             macSteps = []
+            screenPinched = false
             guard owner == .undecided else { return }
             if pair.count == 2, let a = at[pair[0]], let b = at[pair[1]] {
                 let (spacing, travel) = Self.change(from: pairFrom, to: [a, b])
                 let pinched = max(spacing, target.turns ? Self.turnTravel(from: pairFrom, to: [a, b]) : 0)
                 if pinched > travel {
+                    if takeScreen([a, b]) { return }
                     owner = target == .picture ? .picture : .macPinch
                     if owner == .macPinch { macStep(to: [a, b]) }
                     return
@@ -378,6 +392,7 @@ extension StreamZoom {
         @discardableResult
         mutating func up(_ id: Int, zoom: inout StreamZoom) -> Bool {
             macSteps = []
+            screenPinched = false
             guard at.removeValue(forKey: id) != nil else { return false }
             if pair.contains(id) {
                 pair = []
@@ -402,6 +417,7 @@ extension StreamZoom {
         @discardableResult
         mutating func silenced(zoom: inout StreamZoom) -> Bool {
             macSteps = []
+            screenPinched = false
             let was = owner
             owner = .gesture
             pair = []
@@ -449,6 +465,17 @@ extension StreamZoom {
                 macSteps.append(.rotate(.changed, degrees: Self.macDegrees(Self.turned(from: Self.angle(pairFrom[0], pairFrom[1]), to: angle))))
                 rotateLast = angle
             }
+        }
+
+        /// The pinch just decided is full screen's step: its spacing changed more than it turned, the way
+        /// `screenOn` asks. Then the stroke is `.screen`, and `screenPinched` says so for this call.
+        private mutating func takeScreen(_ now: [CGPoint]) -> Bool {
+            guard let screenOn, pairFrom.count == 2 else { return false }
+            let landed = Self.distance(pairFrom[0], pairFrom[1]), spacing = Self.distance(now[0], now[1])
+            guard abs(spacing - landed) >= Self.turnTravel(from: pairFrom, to: now), (spacing > landed) == screenOn else { return false }
+            owner = .screen
+            screenPinched = true
+            return true
         }
 
         /// The Mac's pinch and turn end, each that is open, the pinch first.

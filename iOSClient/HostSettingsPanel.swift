@@ -98,6 +98,8 @@ struct HostSettingsPanel: View {
     /// This device's Rotate on ‹Mac› (PinchRouting): off unless turned on, read as each stroke begins and as a
     /// trackpad's turn begins, never sent.
     @AppStorage(PinchRouting.rotateKey) private var rotateOnMac = PinchRouting.rotateDefault
+    /// This device's Pinch to Full Screen (PinchRouting.screenStep): off unless turned on, never sent.
+    @AppStorage(PinchRouting.fillKey) private var pinchFills = PinchRouting.fillDefault
     /// This device's switch for Picture in Picture (#291, docs/picture-in-picture-plan.md): off unless turned
     /// on (`PictureInPicturePolicy.defaultOn`), read by PictureInPictureHub, never sent.
     @AppStorage(StreamClient.pictureInPictureKey) private var pictureInPicture = PictureInPicturePolicy.defaultOn
@@ -1359,6 +1361,14 @@ struct HostSettingsPanel: View {
         .id(Self.pinchRowID)
         Footnote(text: PinchRouting.footnote(mac: mac, device: device, macTakesPinch: macTakesPinch)
                  + (PinchRouting.rotateRowShown(zoomOnMac: pinchZoomsMac, macTakesPinch: macTakesPinch) ? " " + PinchRouting.rotateFootnote : ""))
+        // Pinch to Full Screen: a step of full screen in front of Pinch's zoom, whichever it is.
+        Rows {
+            Toggle(isOn: $pinchFills) {
+                Text(PinchRouting.fillTitle).foregroundStyle(Palette.text)
+            }
+            .rowFrame()
+        }
+        Footnote(text: PinchRouting.fillFootnote(device: device))
         // The Apple Pencil's switches (an iPad's, #175): after the touch rows, before the Keys group, so they read as
         // the picture's touch and not as keys.
         pencil

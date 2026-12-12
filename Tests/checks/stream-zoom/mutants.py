@@ -10,6 +10,12 @@ os.makedirs(OUT, exist_ok=True)
 SRC = os.path.join(ROOT, "iOSClient/StreamZoom.swift")
 orig = open(SRC).read()
 MUTANTS = [
+    # Pinch to Full Screen (2026-12-12).
+    ("S1 a pinch either way is full screen's step", "(spacing > landed) == screenOn else { return false }", "true else { return false }"),
+    ("S2 a turn alone is full screen's step", "guard abs(spacing - landed) >= Self.turnTravel(from: pairFrom, to: now), ", "guard "),
+    ("S3 the step goes on to zoom too", "                if takeScreen([a, b]) { return false }\n", "                _ = takeScreen([a, b])\n"),
+    ("S4 the step never said", "            owner = .screen\n            screenPinched = true\n", "            owner = .screen\n"),
+    ("S5 the pan's start never takes the step", "                    if takeScreen([a, b]) { return }\n", ""),
     # The zoom.
     ("Z1 at most 4× instead of 5×", "static let maxScale: CGFloat = 5", "static let maxScale: CGFloat = 4"),
     ("Z2 a slight pinch out snaps back to the whole picture (under 1.6×)", "if nextScale <= Self.minScale + 0.001 {", "if nextScale <= 1.6 {"),

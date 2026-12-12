@@ -338,6 +338,8 @@ struct StreamScreen: View {
     @AppStorage(PinchRouting.zoomOnMacKey) private var pinchZoomsMac = PinchRouting.zoomOnMacDefault
     /// Rotate on ‹Mac› (PinchRouting): off unless turned on; for the tour's pinch row.
     @AppStorage(PinchRouting.rotateKey) private var rotateOnMac = PinchRouting.rotateDefault
+    /// Pinch to Full Screen (PinchRouting.screenStep): off unless turned on.
+    @AppStorage(PinchRouting.fillKey) private var pinchFills = PinchRouting.fillDefault
     /// This screen turned iOS's Shake to Undo off for the app (FullScreenPolicy.shakeToUndoOff), so it is the
     /// one to turn it back on.
     @State private var shakeToUndoTurnedOff = false
@@ -1393,6 +1395,19 @@ struct StreamScreen: View {
         #endif
     }
 
+    /// Pinch to Full Screen's step (PinchRouting.screenStep): pinch open hides the interface and, for a window
+    /// whose Aa was never set, sets it to 1×, so the Mac fits the window to the whole screen and follows it from
+    /// then on; pinch closed brings the interface back.
+    private func screenPinched(_ step: PinchRouting.ScreenStep) {
+        switch step {
+        case .fill:
+            hideChrome(by: "a pinch open")
+            if chrome == .hidden, textScale == nil, client.textScaleSelectable { textScale = 1 }
+        case .show:
+            showChrome(by: "a pinch closed")
+        }
+    }
+
     /// Brings the interface back: the swipe in, a shake, an assistive technology, the pointer at the edge, the
     /// harness, or by itself (`person` false: FullScreenPolicy.mustShow).
     private func showChrome(by why: String, person: Bool = true) {
@@ -1965,7 +1980,8 @@ struct StreamScreen: View {
                              zoom: zoom,
                              hidden: hidden, room: room, preview: preview,
                              chromeTransition: chromeTransition,
-                             showChrome: { showChrome(by: "an assistive technology") })
+                             showChrome: { showChrome(by: "an assistive technology") },
+                             onScreenStep: screenPinched)
     }
 
     /// The stream panel's shape: rounded inside its margin, square while full screen.
@@ -2009,6 +2025,8 @@ struct StreamScreen: View {
                              pen: client.penLink,
                              macRepeatsKeys: { KeyTyping.macRepeats(keyRepeat: client.hostKeyRepeat) },
                              macTakesPinch: { PinchRouting.macTakes(client.hostPinch) },
+                             fullScreen: pinchFills ? hidden : nil,
+                             onScreenStep: screenPinched,
                              macHasISOKeys: { ISOKeys.macHasThem(keyRepeat: client.hostKeyRepeat) },
                              readZoom: { [zoom] in zoom.zoom },
                              writeZoom: { [zoom] in zoom.set($0) })

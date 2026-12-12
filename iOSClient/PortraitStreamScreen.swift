@@ -197,6 +197,9 @@ struct PortraitStreamScreen: View {
     var chromeTransition: AnyTransition = .identity
     /// The hidden picture's Show Controls (HiddenPictureElement).
     var showChrome: () -> Void = {}
+    /// Pinch to Full Screen's step (StreamScreen.screenPinched), while its switch is on.
+    var onScreenStep: (PinchRouting.ScreenStep) -> Void = { _ in }
+    @AppStorage(PinchRouting.fillKey) private var pinchFills = PinchRouting.fillDefault
 
     private var streamShape: RoundedRectangle { RoundedRectangle(cornerRadius: hidden ? 0 : 12, style: .continuous) }
     /// The Duo's fold across this screen (StreamScreen, iOS 27.1): where the halves split.
@@ -679,6 +682,8 @@ struct PortraitStreamScreen: View {
                          pen: client.penLink,
                          macRepeatsKeys: { KeyTyping.macRepeats(keyRepeat: client.hostKeyRepeat) },
                          macTakesPinch: { PinchRouting.macTakes(client.hostPinch) },
+                         fullScreen: pinchFills ? hidden : nil,
+                         onScreenStep: onScreenStep,
                          macHasISOKeys: { ISOKeys.macHasThem(keyRepeat: client.hostKeyRepeat) },
                          readZoom: { [zoom] in zoom.zoom },
                          writeZoom: { [zoom] in zoom.set($0) })

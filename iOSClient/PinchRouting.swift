@@ -121,6 +121,39 @@ enum PinchRouting {
 
     /// Under Rotate on ‹Mac› (the review's words).
     static let rotateFootnote = "Turn two fingers to rotate what’s under them in apps that rotate, such as Preview, Photos and Maps."
+
+    // MARK: Pinch to Full Screen
+
+    /// A step of full screen a pinch on the picture makes, in front of its zoom (Andrew, 2026-12-12: "pinch out
+    /// to go full screen, then a further pinch zooms within the app; pinch closed steps back").
+    enum ScreenStep: Equatable, Sendable {
+        /// Pinch open: Sill's controls hide (Full Screen) and a window's Mac side fits the screen (Aa at 1×
+        /// when it was never set).
+        case fill
+        /// Pinch closed: the controls come back.
+        case show
+    }
+
+    /// UserDefaults' key for Pinch to Full Screen; `-Sill.pinchFills 1` sets it for one run.
+    static let fillKey = "Sill.pinchFills"
+    /// Off unless turned on: new behaviour is (Noah, 2026-11-18).
+    static let fillDefault = false
+    static var fillStored: Bool { on(stored: UserDefaults.standard.object(forKey: fillKey), standard: fillDefault) }
+
+    /// The step a stroke's pinch takes before any zoom, read as its first finger lands, or nil: the pinch zooms
+    /// as Pinch says. With Pinch to Full Screen on and nothing zoomed (the picture at 1×, or the Mac's pinch
+    /// opened no further than it closed since the controls hid), a pinch open fills while the controls show,
+    /// and a pinch closed shows them while they are hidden. The other way, the pinch zooms as before; a zoomed
+    /// picture or app zooms out first, so pinch closed steps back one stage at a time.
+    static func screenStep(fill: Bool, hidden: Bool, zoomed: Bool) -> ScreenStep? {
+        guard fill, !zoomed else { return nil }
+        return hidden ? .show : .fill
+    }
+
+    static let fillTitle = "Pinch to Full Screen"
+    static func fillFootnote(device: String) -> String {
+        "Pinch open to hide the controls and fit the window to this \(device), then pinch again to zoom. Pinch closed to zoom back out, then to bring the controls back."
+    }
 }
 
 /// The Mac's pinch and turn a surface has open (InputOverlayView.sendMac): for each of the two, who opened it
